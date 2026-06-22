@@ -81,14 +81,14 @@ def gpu_memory_usage(gpu_id):
 
     return memory_used
 
-def get_codon_weights(tissue):
+def get_codon_weights(tissue, table_path='references/CoCoPUTs_codon_usage/codon_usage/'):
     # read table
     try:
-        index_loc = os.path.join(pygad_loc,'references/CoCoPUTs_codon_usage/codon_usage/'+tissue+'.codon.txt')
+        index_loc = os.path.join(pygad_loc,table_path,tissue+'.codon.txt')
         codon_table_raw = pd.read_csv(index_loc,sep='\t')
 
     except FileNotFoundError:
-        print('Invalid Tissue')
+        print('Codon - Invalid Tissue')
         return()    
 
     codon_table = codon_table_raw.set_index('#Codon')
@@ -121,7 +121,7 @@ def geo_mean(iterable):
     a = np.log(a)
     return np.exp(a.sum() / len(a))
 
-def get_bicodon_weights(tissue, default_loc=True):
+def get_bicodon_weights(tissue, default_loc=True, table_path='references/CoCoPUTs_codon_usage/bicodon_usage/'):
     
     def bicodon_to_AA(string):
         cod1 = string[:3]
@@ -138,13 +138,13 @@ def get_bicodon_weights(tissue, default_loc=True):
     # read table
     try:
         if default_loc:
-            index_loc = os.path.join(pygad_loc,'references/CoCoPUTs_codon_usage/bicodon_usage/',tissue+'.bicodon.txt')
+            index_loc = os.path.join(pygad_loc,table_path,tissue+'.bicodon.txt')
         else:
             index_loc = os.path.join(tissue)
         codon_table_raw_t = pd.read_csv(index_loc,sep='\t')
 
     except FileNotFoundError:
-        print('Invalid Tissue')
+        print('Bicodon - Invalid Tissue')
         return()
     
     codon_table = codon_table_raw_t.T

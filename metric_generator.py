@@ -9,7 +9,7 @@ import numpy as np
 
 class MetricGenerator():
 
-    def __init__(self, tissue=None, fasta_loc=None, phe_data=None, wt_loc=None):
+    def __init__(self, tissue=None, fasta_loc=None, phe_data=None, wt_loc=None, codon_table_path=None, bicodon_table_path=None):
 
         if fasta_loc is not None:
             self.seq_ids,self.seqs = readFasta(fasta_loc)
@@ -17,9 +17,10 @@ class MetricGenerator():
         self.tissue=tissue
         self.func_dict = {}
         self.phe_data=phe_data
+
         if tissue is not None:
-            self.init_cai_bai(tissue)
-            self.init_rel_codon_freq(tissue)
+            self.init_cai_bai(tissue, codon_table_path, bicodon_table_path)
+            self.init_rel_codon_freq(tissue, codon_table_path)
 
         if phe_data is not None:
             self.phe_data = phe_data
@@ -51,17 +52,26 @@ class MetricGenerator():
         return min_val
 
 
-    def init_rel_codon_freq(self,tissue):
-        self.codon_freq = load_codon_freq_tab(tissue)
+    def init_rel_codon_freq(self,tissue, codon_table_path):
+        if codon_table_path is None:
+            self.codon_freq = load_codon_freq_tab(tissue)
+        else:
+            self.codon_freq = load_codon_freq_tab(tissue, codon_table_path=codon_table_path)
         self.func_dict['codon_freq'] = self.codon_freq_dist
         self.func_dict['codon_freq_sum'] = self.codon_freq_sum
 
-    def init_cai_bai(self,tissue):
-        self.cai_weight_dict = get_codon_weights(tissue)
+    def init_cai_bai(self,tissue, codon_table_path, bicodon_table_path):
+        if codon_table_path is None:
+            self.cai_weight_dict = get_codon_weights(tissue)
+        else:
+            self.cai_weight_dict = get_codon_weights(tissue, table_path=codon_table_path)
         self.func_dict['CAI'] = self.get_cai
         self.func_dict['CAI-med'] = self.get_median_cai
 
-        self.bai_weight_dict = get_bicodon_weights(tissue)
+        if bicodon_table_path is None:
+            self.bai_weight_dict = get_bicodon_weights(tissue)
+        else:
+            self.bai_weight_dict = get_bicodon_weights(tissue, table_path=bicodon_table_path)
         self.func_dict['BAI'] = self.get_bai
         self.func_dict['BAI-percentile'] = self.get_percentile_bai
 
@@ -213,14 +223,15 @@ def percent_cg(seq):
         counter += seq.count(char)
     return(counter/len(seq))
 
-def load_codon_freq_tab(tissue):
+def load_codon_freq_tab(tissue, codon_table_path = 'references/CoCoPUTs_codon_usage/codon_usage/'):
     # read table
+
     try:
-        index_loc = os.path.join(pygad_loc,'references/CoCoPUTs_codon_usage/codon_usage/'+tissue+'.codon.txt')
+        index_loc = os.path.join(pygad_loc,os.path.join(codon_table_path, tissue+'.codon.txt'))
         codon_table_raw = pd.read_csv(index_loc,sep='\t')
 
     except FileNotFoundError:
-        print('Invalid Tissue')
+        print('2 - Invalid Tissue')
         return()    
 
     codon_table = codon_table_raw.set_index('#Codon')

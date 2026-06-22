@@ -29,10 +29,10 @@ class Optimizer:
         """
         def get_value(key):
             try:
-                wt_seq = kwargs[key]
+                val = kwargs[key]
             except KeyError:
                 raise(f'Missing parameter: {key}')
-            return(wt_seq)
+            return(val)
 
         def input_to_list(tissues):
             if type(tissues) is str:
@@ -73,8 +73,11 @@ class Optimizer:
         except KeyError:
             self.ramp_start = 350
 
-
-        self.init_tissues(self.tissues)
+        try:
+            self.init_tissues(self.tissues, 
+                              kwargs['tables_dir'])
+        except KeyError:
+            self.init_tissues(self.tissues, None)
 
         self.init_parameters(aa_seq)
         self.init_codon_chains()
@@ -140,7 +143,7 @@ class Optimizer:
         self.cpg_thresh = cpg_thresh
         self.cpg_min = True
 
-    def init_tissues(self,tissues,init=True):
+    def init_tissues(self,tissues, tables_dir, init=True):
 
         if init:
             self.bai_weight_dict = {}
@@ -154,8 +157,23 @@ class Optimizer:
         #     dict_tissues.extend(self.ntissues)
 
         for tissue in tissues:
-            self.bai_weight_dict[tissue] = get_bicodon_weights(tissue) 
-            self.cai_weight_dict[tissue] = get_codon_weights(tissue) 
+            # self.bai_weight_dict[tissue] = get_bicodon_weights(tissue) 
+            # self.cai_weight_dict[tissue] = get_codon_weights(tissue) 
+            self.init_cai_bai(tissue, tables_dir)
+
+
+    def init_cai_bai(self,tissue, tables_dir):
+        # add codon tables
+        if tables_dir is None:
+            self.cai_weight_dict[tissue] = get_codon_weights(tissue)
+        else:
+            self.cai_weight_dict[tissue] = get_codon_weights(tissue, table_path=tables_dir)
+
+        # add bicodon tables
+        if tables_dir is None:
+            self.bai_weight_dict[tissue] = get_bicodon_weights(tissue)
+        else:
+            self.bai_weight_dict[tissue] = get_bicodon_weights(tissue, table_path=tables_dir)
 
     def init_mimic(self,depth=1,target_range=.4):
         self.depth=depth
